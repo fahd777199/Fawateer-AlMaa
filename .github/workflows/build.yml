@@ -41,6 +41,22 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
           npx cap add android
           npx cap sync android
+      - name: Add storage permissions for Android
+        run: |
+          python3 - << 'PY'
+          import xml.etree.ElementTree as ET
+          path = "android/app/src/main/AndroidManifest.xml"
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          existing = {el.attrib.get(ns + "name") for el in root.findall("uses-permission")}
+          for perm in ("android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"):
+              if perm not in existing:
+                  el = ET.Element("uses-permission", {ns + "name": perm})
+                  root.insert(0, el)
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
       - name: Update Android app name
         run: |
           python3 - << 'PY'
