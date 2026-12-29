@@ -1069,6 +1069,20 @@ function buildBackupFileName() {
   return `نسخة فاتورة شهر${monthNum}.json`;
 }
 
+function getCapacitorPlugins() {
+  const cap = window.Capacitor;
+  if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) {
+    return null;
+  }
+  const plugins = cap.Plugins || {};
+  const Filesystem = plugins.Filesystem;
+  const Share = plugins.Share;
+  if (!Filesystem || !Share) {
+    return null;
+  }
+  return { Filesystem, Share };
+}
+
 async function exportJSON() {
   const payload = {
     exportedAt: new Date().toISOString(),
@@ -1079,21 +1093,72 @@ async function exportJSON() {
   };
   const jsonText = JSON.stringify(payload, null, 2);
   const fileName = buildBackupFileName();
+  const statusEl = document.getElementById('statusMsg');
+
+  // 1) المسار الأضمن داخل APK أندرويد: Filesystem ثم Share
+  const capPlugins = getCapacitorPlugins();
+  if (capPlugins) {
+    const { Filesystem, Share } = capPlugins;
+    const cacheDir = (Filesystem.Directory && Filesystem.Directory.Cache) || 'CACHE';
+    const utf8Enc = (Filesystem.Encoding && Filesystem.Encoding.UTF8) || 'utf8';
+
+    try {
+      const writeRes = await Filesystem.writeFile({
+        path: fileName,
+        data: jsonText,
+        directory: cacheDir,
+        encoding: utf8Enc
+      });
+
+      const fileUri = writeRes && writeRes.uri ? writeRes.uri : null;
+      if (!fileUri) {
+        throw new Error('لم يتم إرجاع مسار الملف من Filesystem');
+      }
+
+      try {
+        await Share.share({
+          title: fileName,
+          text: 'نسخة احتياطية لفواتير الماء',
+          files: [fileUri],
+          dialogTitle: 'حفظ أو مشاركة النسخة الاحتياطية'
+        });
+      } catch (_) {
+        await Share.share({
+          title: fileName,
+          text: 'نسخة احتياطية لفواتير الماء',
+          url: fileUri,
+          dialogTitle: 'حفظ أو مشاركة النسخة الاحتياطية'
+        });
+      }
+
+      if (statusEl) {
+        statusEl.innerHTML = `<div class="note">تمت مشاركة/حفظ النسخة (${escapeHtml(fileName)}) ✅</div>`;
+      }
+      return;
+    } catch (e) {
+      if (e && (e.name === 'AbortError' || String(e.message || '').toLowerCase().includes('cancel'))) {
+        return;
+      }
+    }
+  }
+
   const blob = new Blob([jsonText], { type: 'application/json' });
 
-  // 1) مشاركة ملف مباشرة (الأفضل داخل APK أندرويد)
+  // 2) مشاركة ملف مباشرة (Web Share API للملفات)
   try {
     const file = new File([blob], fileName, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
       await navigator.share({ files: [file], title: fileName });
-      document.getElementById('statusMsg').innerHTML = `<div class="note">تمت مشاركة/حفظ النسخة ✅</div>`;
+      if (statusEl) {
+        statusEl.innerHTML = `<div class="note">تمت مشاركة/حفظ النسخة ✅</div>`;
+      }
       return;
     }
   } catch (e) {
     if (e && e.name === 'AbortError') return;
   }
 
-  // 2) الحفظ المباشر في المتصفحات الداعمة
+  // 3) الحفظ المباشر في المتصفحات الداعمة
   try {
     if (window.showSaveFilePicker) {
       const handle = await window.showSaveFilePicker({
@@ -1103,14 +1168,16 @@ async function exportJSON() {
       const writable = await handle.createWritable();
       await writable.write(jsonText);
       await writable.close();
-      document.getElementById('statusMsg').innerHTML = `<div class="note">تم تصدير نسخة ✅</div>`;
+      if (statusEl) {
+        statusEl.innerHTML = `<div class="note">تم تصدير نسخة ✅</div>`;
+      }
       return;
     }
   } catch (e) {
     if (e && e.name === 'AbortError') return;
   }
 
-  // 3) تنزيل تقليدي احتياطي
+  // 4) تنزيل تقليدي احتياطي
   try {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1120,9 +1187,13 @@ async function exportJSON() {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    document.getElementById('statusMsg').innerHTML = `<div class="note">تم بدء تنزيل النسخة ✅</div>`;
+    if (statusEl) {
+      statusEl.innerHTML = `<div class="note">تم بدء تنزيل النسخة ✅</div>`;
+    }
   } catch (_) {
-    document.getElementById('statusMsg').innerHTML = `<div class="warn">تعذر حفظ الملف داخل APK؛ استخدم النسخ أو أضف إضافة مشاركة الملفات في Capacitor.</div>`;
+    if (statusEl) {
+      statusEl.innerHTML = `<div class="warn">تعذر حفظ الملف داخل APK؛ تأكد من تثبيت @capacitor/filesystem و @capacitor/share وإعادة البناء.</div>`;
+    }
   }
 }
 
