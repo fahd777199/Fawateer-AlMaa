@@ -1294,22 +1294,51 @@ function importJSON(event) {
     try {
       const parsed = JSON.parse(String(reader.result || '{}'));
       pushUndoSnapshot(getData());
+
+      let merged = new Map(getHistory().map(h => [h.month, h]));
+
       if (Array.isArray(parsed.history)) {
-        const merged = new Map(getHistory().map(h => [h.month, h]));
-        parsed.history.forEach(h => { if (h && h.month) merged.set(h.month, h); });
-        setHistory([...merged.values()].sort((a, b) => a.month.localeCompare(b.month)));
+        parsed.history.forEach(h => {
+          if (h && h.month) merged.set(h.month, h);
+        });
       }
+
+      const singleMonth = parsed.data && parsed.data.month
+        ? parsed.data
+        : (parsed.month && Array.isArray(parsed.rows) ? parsed : null);
+
+      if (singleMonth) {
+        merged.set(singleMonth.month, singleMonth);
+      }
+
+      const sortedHistory = [...merged.values()].sort((a, b) => a.month.localeCompare(b.month));
+      setHistory(sortedHistory);
+
       if (Array.isArray(parsed.trash)) {
         setTrash(parsed.trash);
       }
-      if (parsed.current) {
+
+      const targetData = parsed.current
+        || singleMonth
+        || (sortedHistory.length ? sortedHistory[sortedHistory.length - 1] : null);
+
+      if (targetData) {
         isApplyingSnapshot = true;
-        try { setData(parsed.current); calc(); } finally { isApplyingSnapshot = false; }
+        try {
+          setData(targetData);
+          calc();
+          persistCurrentState(true);
+        } finally {
+          isApplyingSnapshot = false;
+        }
       }
+
       showSaved();
       if (isTrashOpen) renderTrashBox();
       alert('تم استيراد النسخة الاحتياطية بنجاح ✅');
-    } catch { alert('ملف JSON غير صالح'); }
+    } catch {
+      alert('ملف JSON غير صالح');
+    }
     event.target.value = '';
   };
   reader.readAsText(file);
