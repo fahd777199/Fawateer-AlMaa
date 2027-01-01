@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>فواتير الماء</title>
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
 *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
 body{background:#f1f5f9;margin:0;padding:10px;color:#0f172a}
@@ -28,7 +27,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .btn-danger{background:#dc2626;padding:6px 10px;font-size:12px;width:auto}
 .btn-wa{background:#25D366;color:#fff;border:0;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;width:auto}
 .table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:12px;min-width:840px}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:860px}
 th,td{border:1px solid #cbd5e1;padding:6px 5px;text-align:center}
 /* الجدول الأول: جدول المدخلات (بنفسجي غامق + أبيض/بنفسجي فاتح) */
 .card.no-print table th{background:#5b21b6;color:#ffffff;border-color:#4c1d95}
@@ -39,7 +38,7 @@ th,td{border:1px solid #cbd5e1;padding:6px 5px;text-align:center}
 #out table th,#printSheet table th{background:#1e3a8a;color:#ffffff;border-color:#172554}
 #out table tbody tr:nth-child(odd) td,#printSheet table tbody tr:nth-child(odd) td{background:#ffffff}
 #out table tbody tr:nth-child(even) td,#printSheet table tbody tr:nth-child(even) td{background:#e0f2fe}
-select.via{min-width:96px;width:100%;padding:6px 5px;margin-top:0;font-size:12px;font-weight:bold}
+select.via{min-width:112px;width:100%;padding:6px 5px;margin-top:0;font-size:12px;font-weight:bold}
 .badge-paid{background:#dcfce7;color:#166534;padding:2px 7px;border-radius:999px;font-weight:bold}
 .badge-partial{background:#fef9c3;color:#854d0e;padding:2px 7px;border-radius:999px;font-weight:bold}
 .badge-unpaid{background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:999px;font-weight:bold}
@@ -54,14 +53,15 @@ select.via{min-width:96px;width:100%;padding:6px 5px;margin-top:0;font-size:12px
 .saved-item button{width:auto;padding:5px 9px;font-size:12px;margin:0}
 .modal-backdrop{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:14px;z-index:999}
 .modal-backdrop.show{display:flex}
-.modal-box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:440px;box-shadow:0 10px 30px #0004}
-.modal-title{font-size:16px;font-weight:bold;margin:0 0 10px;color:#0f172a}
-.modal-actions{display:flex;gap:8px;margin-top:12px}
+.modal-box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:460px;max-height:88vh;overflow-y:auto;box-shadow:0 10px 30px #0004}
+.modal-title{font-size:16px;font-weight:bold;margin:0 0 10px;color:#0f172a;text-align:center}
+.modal-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .modal-actions button{font-size:14px;padding:9px}
-.check-list{max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0}
-.check-item{display:flex;align-items:center;gap:8px;border:1px solid #e2e8f0;padding:8px;border-radius:8px;font-size:14px}
+.check-list{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.check-item{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #e2e8f0;padding:8px;border-radius:8px;font-size:13px}
+.check-item label{display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;flex:1}
 .check-item input{width:auto;margin:0}
-.preview-box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:13px;line-height:1.7;white-space:pre-line;max-height:300px;overflow-y:auto}
+.preview-box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:13px;line-height:1.7;white-space:pre-line;max-height:260px;overflow-y:auto}
 @media print{
   body{background:#fff;padding:0}
   .no-print,.modal-backdrop{display:none !important}
@@ -134,6 +134,7 @@ select.via{min-width:96px;width:100%;padding:6px 5px;margin-top:0;font-size:12px
     <button onclick="calc()">احسب الفاتورة</button>
     <button id="undoBtn" class="btn-undo" onclick="undoLastChange()" disabled>↩️ تراجع</button>
     <button class="btn-copy" onclick="copySummary()">📋 نسخ ملخص الفاتورة</button>
+    <button class="btn-wa" style="width:100%;font-size:14px;padding:11px" onclick="openBulkWhatsAppModal()">📲 مشاركة جماعية واتساب</button>
     <button class="btn-print" onclick="openPrintMenu()">🖨️ طباعة الفاتورة</button>
     <button class="btn-save" onclick="saveMonth()">💾 حفظ الشهر</button>
     <button class="btn-load" onclick="showSaved()">📂 عرض الأشهر المحفوظة</button>
@@ -155,7 +156,7 @@ select.via{min-width:96px;width:100%;padding:6px 5px;margin-top:0;font-size:12px
 <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-box">
     <div id="confirmTitle" class="modal-title">تأكيد</div>
-    <p id="confirmText" style="margin:0;font-size:14px;line-height:1.6"></p>
+    <p id="confirmText" style="margin:0;font-size:14px;line-height:1.6;text-align:center"></p>
     <div class="modal-actions">
       <button id="confirmYesBtn" class="btn-danger">نعم</button>
       <button id="confirmNoBtn" class="btn-load">لا</button>
@@ -180,10 +181,22 @@ select.via{min-width:96px;width:100%;padding:6px 5px;margin-top:0;font-size:12px
     <div class="modal-title">اختر المستأجرين المراد طباعتهم</div>
     <div id="tenantCheckList" class="check-list"></div>
     <div class="modal-actions" style="flex-direction:column">
-      <button class="btn-export" onclick="shareSelectedTenantsImage()">🖼️ مشاركة صورة كشف الفاتورة</button>
       <button class="btn-print" onclick="printSelectedTenants()">🖨️ طباعة / معاينة المحدد</button>
       <button class="btn-save" onclick="shareOrCopySelectedTenants()">📤 مشاركة / نسخ نص المحدد</button>
       <button class="btn-load" onclick="closeModal('selectTenantModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="bulkWaModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-title">مشاركة جماعية عبر واتساب</div>
+    <p class="small" style="margin:0 0 8px">يتم إرسال رسالة خاصة لكل مستأجر مسجل رقمه بنفس قالب الواتساب الفردي.</p>
+    <div id="bulkWaList" class="check-list"></div>
+    <div id="bulkWaPreview" class="preview-box" style="display:none"></div>
+    <div class="modal-actions">
+      <button id="bulkWaNextBtn" class="btn-wa" onclick="sendNextBulkWhatsApp()">إرسال للمستأجر التالي</button>
+      <button class="btn-load" onclick="closeModal('bulkWaModal')">إغلاق</button>
     </div>
   </div>
 </div>
@@ -205,7 +218,7 @@ const STORAGE_KEY = 'fatoura_history_v1';
 const LEGACY_KEY = 'fatoura_history';
 const TRASH_KEY = 'fatoura_trash_v1';
 const AUTOSAVE_KEY = 'fatoura_autosave_v1';
-const EXPORT_FOLDER_LABEL = 'fwateer-almaa-apk (3)';
+const EXPORT_FOLDER_LABEL = 'فواتير الماء';
 const TWO_MONTHS_MS = 60 * 24 * 60 * 60 * 1000;
 const MAX_UNDO_STEPS = 30;
 
@@ -215,6 +228,8 @@ let lastFocusedSnapshot = null;
 let isTrashOpen = false;
 let currentPreviewTitle = '';
 let currentPreviewText = '';
+let bulkQueue = [];
+let bulkIndex = 0;
 
 function round100(x) {
   return x <= 0 ? 0 : Math.ceil(x / 100) * 100;
@@ -528,7 +543,28 @@ function persistCurrentState(updateHistory = true) {
   }
 }
 
-function restoreAutosaveIfAny() {
+function getLatestSavedMonthData() {
+  const hist = getHistory()
+    .filter(h => h && h.month)
+    .sort((a, b) => a.month.localeCompare(b.month));
+  return hist.length ? hist[hist.length - 1] : null;
+}
+
+function restoreInitialState() {
+  const latestSaved = getLatestSavedMonthData();
+  if (latestSaved) {
+    isApplyingSnapshot = true;
+    try {
+      setData(latestSaved);
+      calc();
+      document.getElementById('statusMsg').innerHTML =
+        `<div class="note">تم فتح آخر شهر محفوظ: <b>${escapeHtml(latestSaved.month)}</b> ✅</div>`;
+    } finally {
+      isApplyingSnapshot = false;
+    }
+    return;
+  }
+
   try {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
     if (!raw) return;
@@ -542,13 +578,71 @@ function restoreAutosaveIfAny() {
   finally { isApplyingSnapshot = false; }
 }
 
-function saveMonth() {
+function getFilesystemPlugin() {
+  const cap = window.Capacitor;
+  if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) {
+    return null;
+  }
+  return (cap.Plugins && cap.Plugins.Filesystem) || null;
+}
+
+function buildMonthFileName(ym) {
+  if (ym && ym.includes('-')) {
+    const [y, m] = ym.split('-');
+    const mm = String(Number(m) || m).padStart(2, '0');
+    return `فاتورة الماء ${mm}-${y}.json`;
+  }
+  return `فاتورة الماء ${ym || 'غير محدد'}.json`;
+}
+
+async function saveMonthToPhoneFolder(monthData) {
+  const fs = getFilesystemPlugin();
+  if (!fs || !monthData || !monthData.month) return null;
+
+  const fileName = buildMonthFileName(monthData.month);
+  const content = JSON.stringify({
+    savedAt: new Date().toISOString(),
+    month: monthData.month,
+    data: monthData
+  }, null, 2);
+
+  try {
+    if (typeof fs.requestPermissions === 'function') {
+      await fs.requestPermissions();
+    }
+  } catch (_) {}
+
+  const targets = [
+    { dir: (fs.Directory && fs.Directory.Documents) || 'DOCUMENTS', path: `${EXPORT_FOLDER_LABEL}/${fileName}`, label: `Documents/${EXPORT_FOLDER_LABEL}/${fileName}` },
+    { dir: (fs.Directory && fs.Directory.ExternalStorage) || 'EXTERNAL_STORAGE', path: `Download/${EXPORT_FOLDER_LABEL}/${fileName}`, label: `Download/${EXPORT_FOLDER_LABEL}/${fileName}` }
+  ];
+
+  for (const t of targets) {
+    try {
+      await fs.writeFile({
+        path: t.path,
+        data: content,
+        directory: t.dir,
+        encoding: (fs.Encoding && fs.Encoding.UTF8) || 'utf8',
+        recursive: true
+      });
+      return t.label;
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function saveMonth() {
   const data = getData();
   if (!data.month) { alert('اختر الشهر أولاً'); return; }
   calc();
   persistCurrentState(true);
-  document.getElementById('statusMsg').innerHTML = `<div class="note">تم حفظ شهر <b>${escapeHtml(data.month)}</b> بنجاح ✅</div>`;
   showSaved();
+
+  const savedPath = await saveMonthToPhoneFolder(data);
+  document.getElementById('statusMsg').innerHTML = savedPath
+    ? `<div class="note">تم حفظ شهر <b>${escapeHtml(data.month)}</b> في ذاكرة الهاتف (<b>${escapeHtml(savedPath)}</b>) ✅</div>`
+    : `<div class="note">تم حفظ شهر <b>${escapeHtml(data.month)}</b> بنجاح ✅</div>`;
 }
 
 async function deleteMonth(month) {
@@ -720,6 +814,17 @@ function formatPhone(p) {
   return '967' + digits;
 }
 
+function buildWhatsAppMessage(month, item) {
+  const billAmount = item.arrears > 0 ? item.totalWithArrears : item.currentBeforePaid;
+  return [
+    `السلام عليكم (${item.name})`,
+    `شهر ${month || 'غير محدد'}`,
+    `فاتورة الماء: ${billAmount.toLocaleString()}`,
+    `المسدد: ${Math.round(item.paid).toLocaleString()}`,
+    `الباقي: ${item.remaining.toLocaleString()}`
+  ].join('\n');
+}
+
 function sendWhatsApp(i) {
   const data = getData();
   const billing = computeBilling(data);
@@ -727,15 +832,69 @@ function sendWhatsApp(i) {
   const phone = formatPhone(item.phone);
   if (!phone) { alert(`أدخل رقم جوال ${item.name} أولاً`); return; }
 
-  let msg = '';
-  if (item.remaining === 0) {
-    msg = `السلام عليكم (${item.name}) - شهر ${data.month}\nتم سداد فاتورة الماء بالكامل، شكراً لك.`;
-  } else if (item.arrears > 0) {
-    msg = `السلام عليكم (${item.name}) - شهر ${data.month}\nفاتورة الماء الحالية: ${item.currentBeforePaid.toLocaleString()}\nمتأخرات سابقة: ${Math.round(item.arrears).toLocaleString()}\nالمسدد: ${Math.round(item.paid).toLocaleString()}\nالباقي: ${item.remaining.toLocaleString()}`;
-  } else {
-    msg = `السلام عليكم (${item.name}) - شهر ${data.month}\nفاتورة الماء: ${item.currentBeforePaid.toLocaleString()}\nالمسدد: ${Math.round(item.paid).toLocaleString()}\nالباقي: ${item.remaining.toLocaleString()}`;
-  }
+  const msg = buildWhatsAppMessage(data.month, item);
   window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+}
+
+function openBulkWhatsAppModal() {
+  const data = getData();
+  const billing = computeBilling(data);
+
+  bulkQueue = billing.items
+    .map(item => ({
+      name: item.name,
+      phone: formatPhone(item.phone),
+      message: buildWhatsAppMessage(data.month, item),
+      sent: false
+    }))
+    .filter(x => Boolean(x.phone));
+
+  bulkIndex = 0;
+  const listEl = document.getElementById('bulkWaList');
+  const previewEl = document.getElementById('bulkWaPreview');
+  const nextBtn = document.getElementById('bulkWaNextBtn');
+
+  if (!bulkQueue.length) {
+    listEl.innerHTML = `<div class="small">لا يوجد مستأجرون مسجلة أرقامهم في الجدول.</div>`;
+    previewEl.style.display = 'none';
+    nextBtn.disabled = true;
+    nextBtn.textContent = 'إرسال للمستأجر التالي';
+  } else {
+    renderBulkQueue();
+    previewEl.style.display = 'block';
+    previewEl.textContent = bulkQueue[0].message;
+    nextBtn.disabled = false;
+    nextBtn.textContent = `إرسال للمستأجر (1 من ${bulkQueue.length})`;
+  }
+  openModal('bulkWaModal');
+}
+
+function renderBulkQueue() {
+  const listEl = document.getElementById('bulkWaList');
+  listEl.innerHTML = bulkQueue.map((item, i) => {
+    const status = item.sent ? '✅ تم الفتح' : (i === bulkIndex ? '⏳ التالي' : 'بانتظار الإرسال');
+    return `<div class="check-item"><span>${escapeHtml(item.name)} (${escapeHtml(item.phone)})</span><span>${status}</span></div>`;
+  }).join('');
+}
+
+function sendNextBulkWhatsApp() {
+  if (!bulkQueue.length || bulkIndex >= bulkQueue.length) return;
+  const current = bulkQueue[bulkIndex];
+  window.open(`https://wa.me/${current.phone}?text=${encodeURIComponent(current.message)}`, '_blank', 'noopener');
+  current.sent = true;
+  bulkIndex += 1;
+  renderBulkQueue();
+
+  const previewEl = document.getElementById('bulkWaPreview');
+  const nextBtn = document.getElementById('bulkWaNextBtn');
+  if (bulkIndex < bulkQueue.length) {
+    previewEl.textContent = bulkQueue[bulkIndex].message;
+    nextBtn.textContent = `إرسال للمستأجر (${bulkIndex + 1} من ${bulkQueue.length})`;
+  } else {
+    previewEl.textContent = 'تم فتح رسائل واتساب لجميع المستأجرين المسجلة أرقامهم.';
+    nextBtn.disabled = true;
+    nextBtn.textContent = 'اكتمل الإرسال';
+  }
 }
 
 function calc() {
@@ -860,49 +1019,17 @@ function printFull() {
   triggerPrintWithMode('print-mode-full', html, `فاتورة ${monthLabel}`, text);
 }
 
-async function shareImageElement(sheet, fileName, successMsg, fallbackFn) {
-  document.body.appendChild(sheet);
-  try {
-    const canvas = await window.html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff' });
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) {
-      if (fallbackFn) await fallbackFn();
-      return;
-    }
-    const file = new File([blob], fileName, { type: 'image/png' });
-
-    if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-      await navigator.share({ files: [file], title: fileName });
-      document.getElementById('statusMsg').innerHTML = `<div class="note">${successMsg} ✅</div>`;
-      return;
-    }
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    document.getElementById('statusMsg').innerHTML = `<div class="note">${successMsg} ✅</div>`;
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;
-    if (fallbackFn) await fallbackFn();
-  } finally {
-    sheet.remove();
-  }
-}
-
 function openSelectTenantPrint() {
   closeModal('printMenuModal');
   const data = getData();
   const list = document.getElementById('tenantCheckList');
   list.innerHTML = data.rows.map((r, i) => `
-    <label class="check-item">
-      <input type="checkbox" class="tenant-chk" value="${i}">
-      <span>${escapeHtml(r.name)}</span>
-    </label>
+    <div class="check-item">
+      <label>
+        <input type="checkbox" class="tenant-chk" value="${i}">
+        <span>${escapeHtml(r.name)}</span>
+      </label>
+    </div>
   `).join('');
   openModal('selectTenantModal');
 }
@@ -937,51 +1064,6 @@ function buildSelectedTenantsText(data, selected) {
     blocks.join('\n\n'),
     `الإجمالي: ${totalSelected.toLocaleString()}`
   ].join('\n');
-}
-
-async function shareSelectedTenantsImage() {
-  const res = getSelectedTenantItems();
-  if (!res) return;
-  const { data, selected } = res;
-  const monthLabel = formatMonthLabel(data.month);
-  const totalSelected = selected.reduce((s, it) => s + it.remaining, 0);
-
-  if (typeof window.html2canvas !== 'function') {
-    await shareOrCopySelectedTenants();
-    return;
-  }
-
-  closeModal('selectTenantModal');
-  const sheet = document.createElement('div');
-  sheet.dir = 'rtl';
-  sheet.style.cssText = 'position:fixed;left:0;top:0;width:540px;max-width:96vw;opacity:0.01;pointer-events:none;z-index:10000;background:#ffffff;padding:22px;border-radius:14px;font-family:Tahoma,Arial,sans-serif;color:#0f172a;border:2px solid #cbd5e1';
-  sheet.innerHTML = `
-    <div style="text-align:center;margin-bottom:14px">
-      <div style="font-size:22px;font-weight:bold;color:#0f766e">فاتورة ${escapeHtml(monthLabel)}</div>
-      <div style="font-size:13px;color:#475569;margin-top:4px">كشف فواتير الماء - المستأجرين المحددين</div>
-    </div>
-    ${selected.map(it => `
-      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:15px;line-height:1.8">
-        <div style="font-size:17px;font-weight:bold;color:#1e3a8a;margin-bottom:4px">${escapeHtml(it.name)}</div>
-        <div>السابقة: <b>${it.prev}</b></div>
-        <div>الحالية: <b>${it.curr}</b></div>
-        <div>الفارق: <b>${it.diff}</b></div>
-        <div>المتأخرات: <b>${it.arrears.toLocaleString()}</b></div>
-        <div style="color:#0f766e">المبلغ: <b>${it.remaining.toLocaleString()}</b></div>
-      </div>
-    `).join('')}
-    <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px;text-align:center;font-size:17px;font-weight:bold;color:#065f46">
-      الإجمالي: ${totalSelected.toLocaleString()}
-    </div>
-  `;
-
-  const firstName = selected.length === 1 ? selected[0].name : 'محددة';
-  await shareImageElement(
-    sheet,
-    `فاتورة-${firstName}-${monthLabel}.png`,
-    'تمت مشاركة صورة الفاتورة',
-    shareOrCopySelectedTenants
-  );
 }
 
 function printSelectedTenants() {
@@ -1059,14 +1141,14 @@ async function shareOrCopyPrintSheet() {
 
 function buildBackupFileName() {
   const ym = document.getElementById('month').value;
-  let monthNum = '';
   if (ym && ym.includes('-')) {
-    monthNum = String(Number(ym.split('-')[1]) || '');
+    const [y, m] = ym.split('-');
+    const mm = String(Number(m) || m).padStart(2, '0');
+    return `فاتورة الماء ${mm}-${y}.json`;
   }
-  if (!monthNum) {
-    monthNum = String(new Date().getMonth() + 1);
-  }
-  return `نسخة فاتورة شهر${monthNum}.json`;
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  return `فاتورة الماء ${mm}-${now.getFullYear()}.json`;
 }
 
 function getCapacitorPlugins() {
@@ -1095,7 +1177,6 @@ async function exportJSON() {
   const fileName = buildBackupFileName();
   const statusEl = document.getElementById('statusMsg');
 
-  // 1) المسار الأضمن داخل APK أندرويد: Filesystem ثم Share
   const capPlugins = getCapacitorPlugins();
   if (capPlugins) {
     const { Filesystem, Share } = capPlugins;
@@ -1144,7 +1225,6 @@ async function exportJSON() {
 
   const blob = new Blob([jsonText], { type: 'application/json' });
 
-  // 2) مشاركة ملف مباشرة (Web Share API للملفات)
   try {
     const file = new File([blob], fileName, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
@@ -1158,7 +1238,6 @@ async function exportJSON() {
     if (e && e.name === 'AbortError') return;
   }
 
-  // 3) الحفظ المباشر في المتصفحات الداعمة
   try {
     if (window.showSaveFilePicker) {
       const handle = await window.showSaveFilePicker({
@@ -1177,7 +1256,6 @@ async function exportJSON() {
     if (e && e.name === 'AbortError') return;
   }
 
-  // 4) تنزيل تقليدي احتياطي
   try {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1258,7 +1336,7 @@ window.addEventListener('pagehide', () => persistCurrentState(true));
 purgeExpiredTrash();
 updateServicePreview();
 showSaved();
-restoreAutosaveIfAny();
+restoreInitialState();
 updateUndoButton();
 </script>
 </body>
