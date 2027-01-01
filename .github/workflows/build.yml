@@ -50,11 +50,15 @@ jobs:
           tree = ET.parse(path)
           root = tree.getroot()
           ns = "{http://schemas.android.com/apk/res/android}"
-          existing = {el.attrib.get(ns + "name") for el in root.findall("uses-permission")}
           for perm in ("android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"):
-              if perm not in existing:
+              el = root.find(f".//uses-permission[@{{{ns}}}name='{perm}']")
+              if el is None:
                   el = ET.Element("uses-permission", {ns + "name": perm})
                   root.insert(0, el)
+              el.set(ns + "maxSdkVersion", "32")
+          app = root.find("application")
+          if app is not None:
+              app.set(ns + "requestLegacyExternalStorage", "true")
           tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
       - name: Update Android app name
@@ -88,7 +92,7 @@ jobs:
           cd android
           chmod +x ./gradlew
           ./gradlew assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: fawateer-almaa-apk
